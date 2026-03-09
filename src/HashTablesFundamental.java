@@ -1,75 +1,29 @@
 import java.util.*;
-
 public class HashTablesFundamental {
-
-    // HashMap for username -> userId
-    static HashMap<String, Integer> users = new HashMap<>();
-
-    // HashMap for username attempt frequency
-    static HashMap<String, Integer> attempts = new HashMap<>();
-
-
-    // Check username availability
-    public static boolean checkAvailability(String username) {
-
-        attempts.put(username, attempts.getOrDefault(username, 0) + 1);
-
-        return !users.containsKey(username);
+    private HashMap<String, Integer> stock = new HashMap<>();
+    private HashMap<String, Queue<Integer>> waitingList = new HashMap<>();
+    public synchronized void addProduct(String productId, int quantity) {
+        stock.put(productId, quantity);
+        waitingList.put(productId, new LinkedList<>());
     }
-
-
-    // Register user
-    public static void registerUser(String username, int userId) {
-
-        users.put(username, userId);
-    }
-
-
-    // Suggest alternatives
-    public static List<String> suggestAlternatives(String username) {
-
-        List<String> suggestions = new ArrayList<>();
-
-        suggestions.add(username + "1");
-        suggestions.add(username + "2");
-        suggestions.add(username + "3");
-
-        suggestions.add(username.replace("_", "."));
-
-        return suggestions;
-    }
-
-
-    // Find most attempted username
-    public static String getMostAttempted() {
-
-        String maxUser = "";
-        int max = 0;
-
-        for (String user : attempts.keySet()) {
-
-            if (attempts.get(user) > max) {
-                max = attempts.get(user);
-                maxUser = user;
-            }
-
+    public synchronized String purchaseItem(String productId, int userId) {
+        int currentStock = stock.getOrDefault(productId, 0);
+        if (currentStock > 0) {
+            stock.put(productId, currentStock - 1);
+            return "Success, remaining " + (currentStock - 1);
+        } else {
+            waitingList.get(productId).add(userId);
+            return "Added to waiting list position #" + waitingList.get(productId).size();
         }
-
-        return maxUser + " (" + max + " attempts)";
     }
-
-
-
-    // MAIN METHOD
+    public int checkStock(String productId) {
+        return stock.getOrDefault(productId, 0);
+    }
     public static void main(String[] args) {
-
-        registerUser("john_doe", 101);
-
-        System.out.println("Check john_doe: " + checkAvailability("john_doe"));
-        System.out.println("Check jane_smith: " + checkAvailability("jane_smith"));
-
-        System.out.println("Suggestions for john_doe: " + suggestAlternatives("john_doe"));
-
-        System.out.println("Most attempted username: " + getMostAttempted());
+        HashTablesFundamental inv = new HashTablesFundamental();
+        inv.addProduct("IPHONE15", 2);
+        System.out.println(inv.purchaseItem("IPHONE15", 1));
+        System.out.println(inv.purchaseItem("IPHONE15", 2));
+        System.out.println(inv.purchaseItem("IPHONE15", 3));
     }
 }
