@@ -1,29 +1,38 @@
 import java.util.*;
 public class HashTablesFundamental {
-    private HashMap<String, Integer> stock = new HashMap<>();
-    private HashMap<String, Queue<Integer>> waitingList = new HashMap<>();
-    public synchronized void addProduct(String productId, int quantity) {
-        stock.put(productId, quantity);
-        waitingList.put(productId, new LinkedList<>());
-    }
-    public synchronized String purchaseItem(String productId, int userId) {
-        int currentStock = stock.getOrDefault(productId, 0);
-        if (currentStock > 0) {
-            stock.put(productId, currentStock - 1);
-            return "Success, remaining " + (currentStock - 1);
-        } else {
-            waitingList.get(productId).add(userId);
-            return "Added to waiting list position #" + waitingList.get(productId).size();
+    class Entry {
+        String ip;
+        long expiry;
+        Entry(String ip, long ttl) {
+            this.ip = ip;
+            this.expiry = System.currentTimeMillis() + ttl;
         }
     }
-    public int checkStock(String productId) {
-        return stock.getOrDefault(productId, 0);
+    HashMap<String, Entry> cache = new HashMap<>();
+    int hits = 0;
+    int misses = 0;
+    public String resolve(String domain) {
+        Entry e = cache.get(domain);
+        if (e != null && System.currentTimeMillis() < e.expiry) {
+            hits++;
+            return "Cache HIT -> " + e.ip;
+        }
+        misses++;
+        String ip = "192.168." + new Random().nextInt(255);
+        cache.put(domain, new Entry(ip, 5000));
+        return "Cache MISS -> " + ip;
+    }
+    public void stats() {
+        int total = hits + misses;
+        double rate = (total == 0) ? 0 : (hits * 100.0 / total);
+
+        System.out.println("Hit Rate: " + rate + "%");
     }
     public static void main(String[] args) {
-        HashTablesFundamental inv = new HashTablesFundamental();
-        inv.addProduct("IPHONE15", 2);
-        System.out.println(inv.purchaseItem("IPHONE15", 1));
-        System.out.println(inv.purchaseItem("IPHONE15", 2));
-        System.out.println(inv.purchaseItem("IPHONE15", 3));
+        HashTablesFundamental dns = new HashTablesFundamental();
+        System.out.println(dns.resolve("google.com"));
+        System.out.println(dns.resolve("google.com"));
+
+        dns.stats();
     }
 }
